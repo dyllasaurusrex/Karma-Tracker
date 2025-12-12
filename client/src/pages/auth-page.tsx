@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Loader2, Sparkles, Eye, EyeOff } from 'lucide-react';
-import bgImage from '@assets/generated_images/ethereal_abstract_background_with_soft_cream_and_gold_gradients.png';
+import bgImage from '@assets/generated_images/dark_moody_ethereal_background_with_deep_navy_and_gold_gradients.png';
 
 export default function AuthPage() {
   const [isLogin, setIsLogin] = useState(true);
@@ -50,10 +50,10 @@ export default function AuthPage() {
           backgroundImage: `url(${bgImage})`,
           backgroundSize: 'cover',
           backgroundPosition: 'center',
-          opacity: 0.8
+          opacity: 1
         }}
       />
-      <div className="absolute inset-0 bg-white/30 backdrop-blur-sm z-0" />
+      <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px] z-0" />
 
       {/* Auth Card */}
       <motion.div
@@ -62,34 +62,34 @@ export default function AuthPage() {
         transition={{ duration: 0.5, ease: "easeOut" }}
         className="z-10 w-full max-w-md"
       >
-        <Card className="glass-card border-none shadow-2xl">
+        <Card className="glass-card bg-black/30 border-white/10 shadow-2xl text-white">
           <CardHeader className="text-center space-y-4 pt-10">
-            <div className="mx-auto bg-primary/10 w-16 h-16 rounded-full flex items-center justify-center mb-2">
+            <div className="mx-auto bg-primary/20 w-16 h-16 rounded-full flex items-center justify-center mb-2 border border-white/10 backdrop-blur-md">
               <Sparkles className="w-8 h-8 text-primary" />
             </div>
-            <CardTitle className="text-4xl font-serif text-foreground">
+            <CardTitle className="text-4xl font-serif text-white">
               {isLogin ? 'Welcome Back' : 'Begin Journey'}
             </CardTitle>
-            <CardDescription className="text-base">
+            <CardDescription className="text-base text-white/70">
               Your daily karma tracker awaits.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6 pb-10">
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="username">Username</Label>
+                <Label htmlFor="username" className="text-white/90">Username</Label>
                 <Input
                   id="username"
                   placeholder="Enter your name..."
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  className="bg-white/50 border-white/40 focus:bg-white/80 transition-all h-12 text-lg"
+                  className="bg-white/10 border-white/20 focus:bg-white/20 transition-all h-12 text-lg text-white placeholder:text-white/30"
                   required
                 />
               </div>
               
               <div className="space-y-2">
-                <Label htmlFor="password">Password</Label>
+                <Label htmlFor="password"className="text-white/90">Password</Label>
                 <div className="relative">
                   <Input
                     id="password"
@@ -97,13 +97,13 @@ export default function AuthPage() {
                     placeholder="Enter your password..."
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="bg-white/50 border-white/40 focus:bg-white/80 transition-all h-12 text-lg pr-10"
+                    className="bg-white/10 border-white/20 focus:bg-white/20 transition-all h-12 text-lg pr-10 text-white placeholder:text-white/30"
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-white/50 hover:text-white transition-colors"
                   >
                     {showPassword ? (
                       <EyeOff className="h-5 w-5" />
@@ -116,7 +116,7 @@ export default function AuthPage() {
 
               <Button 
                 type="submit" 
-                className="w-full h-12 text-lg font-medium shadow-lg hover:shadow-xl transition-all duration-300 mt-2"
+                className="w-full h-12 text-lg font-medium shadow-lg hover:shadow-xl transition-all duration-300 mt-2 bg-primary text-primary-foreground hover:bg-primary/90"
                 disabled={isLoading}
               >
                 {isLoading ? (
@@ -135,7 +135,7 @@ export default function AuthPage() {
                   setUsername('');
                   setPassword('');
                 }}
-                className="text-sm text-muted-foreground hover:text-primary transition-colors underline-offset-4 hover:underline"
+                className="text-sm text-white/60 hover:text-primary transition-colors underline-offset-4 hover:underline"
               >
                 {isLogin ? "Don't have an account? Join us." : "Already have an account? Sign in."}
               </button>

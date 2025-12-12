@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 export interface User {
   username: string;
   password?: string; // Mock password storage
+  avatarUrl?: string;
   isLoggedIn: boolean;
 }
 
@@ -63,8 +64,6 @@ export function useKarma() {
     localStorage.setItem(STORAGE_KEY_KARMA, JSON.stringify(newRecords));
 
     // Daily Notification Logic (Mock)
-    // In a real app, this would be a push notification service.
-    // Here we just toast if they hit a milestone for the day.
     const newTodayCount = todayCount + value;
     if (newTodayCount === 5 && value > 0) {
       toast.success("Karma Flowing!", {
@@ -102,8 +101,36 @@ export function useAuth() {
     }
   });
 
-  // We don't need the useEffect for loading anymore since we do it in lazy initial state
-  // But we might want to listen to storage events if we wanted to be fancy (not needed here)
+  const saveUser = (updatedUser: User) => {
+    setUser(updatedUser);
+    localStorage.setItem(STORAGE_KEY_CURRENT_USER, JSON.stringify(updatedUser));
+    
+    // Also update in the DB so it persists across sessions if logged out
+    const usersDbStr = localStorage.getItem(STORAGE_KEY_USERS_DB);
+    if (usersDbStr) {
+        const usersDb = JSON.parse(usersDbStr);
+        // We are storing just password in the simple DB structure: { username: password }
+        // To support avatars properly we should have stored full user objects in the DB.
+        // For this mock, I'll hack it: store extra data in a separate key or upgrade the DB structure.
+        // Let's upgrade the DB structure on the fly or just use a separate store for profiles.
+        
+        // Simpler approach for prototype: Store profiles in a separate object
+        const profilesStr = localStorage.getItem('karma_app_user_profiles') || '{}';
+        const profiles = JSON.parse(profilesStr);
+        profiles[updatedUser.username] = updatedUser;
+        localStorage.setItem('karma_app_user_profiles', JSON.stringify(profiles));
+    }
+  };
+  
+  // Helper to load profile
+  const loadProfile = (username: string) => {
+      const profilesStr = localStorage.getItem('karma_app_user_profiles');
+      if (profilesStr) {
+          const profiles = JSON.parse(profilesStr);
+          return profiles[username];
+      }
+      return null;
+  };
 
   const register = (username: string, password: string): boolean => {
     const usersDbStr = localStorage.getItem(STORAGE_KEY_USERS_DB);
@@ -119,8 +146,7 @@ export function useAuth() {
     
     // Auto login after register
     const newUser = { username, isLoggedIn: true };
-    setUser(newUser);
-    localStorage.setItem(STORAGE_KEY_CURRENT_USER, JSON.stringify(newUser));
+    saveUser(newUser); // This will save to current user and profiles
     toast.success(`Welcome, ${username}`);
     return true;
   };
@@ -134,7 +160,10 @@ export function useAuth() {
       return false;
     }
 
-    const newUser = { username, isLoggedIn: true };
+    // Load full profile if exists, else basic user
+    const profile = loadProfile(username);
+    const newUser = profile ? { ...profile, isLoggedIn: true } : { username, isLoggedIn: true };
+    
     setUser(newUser);
     localStorage.setItem(STORAGE_KEY_CURRENT_USER, JSON.stringify(newUser));
     toast.success(`Welcome back, ${username}`);
@@ -147,5 +176,13 @@ export function useAuth() {
     toast.success("Logged out successfully");
   };
 
-  return { user, login, register, logout };
+  const updateAvatar = (url: string) => {
+      if (user) {
+          const updated = { ...user, avatarUrl: url };
+          saveUser(updated);
+          toast.success("Profile photo updated");
+      }
+  };
+
+  return { user, login, register, logout, updateAvatar };
 }
