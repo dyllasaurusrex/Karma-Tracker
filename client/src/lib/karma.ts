@@ -92,18 +92,18 @@ export function useKarma() {
 }
 
 export function useAuth() {
-  const [user, setUser] = useState<User | null>(null);
-
-  useEffect(() => {
-    const saved = localStorage.getItem(STORAGE_KEY_CURRENT_USER);
-    if (saved) {
-      try {
-        setUser(JSON.parse(saved));
-      } catch (e) {
-        console.error("Failed to parse current user", e);
-      }
+  const [user, setUser] = useState<User | null>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY_CURRENT_USER);
+      return saved ? JSON.parse(saved) : null;
+    } catch (e) {
+      console.error("Failed to parse current user", e);
+      return null;
     }
-  }, []);
+  });
+
+  // We don't need the useEffect for loading anymore since we do it in lazy initial state
+  // But we might want to listen to storage events if we wanted to be fancy (not needed here)
 
   const register = (username: string, password: string): boolean => {
     const usersDbStr = localStorage.getItem(STORAGE_KEY_USERS_DB);
