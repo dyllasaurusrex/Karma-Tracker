@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 
-// Simple mock user type
+// Simple mock user type with password
 export interface User {
   username: string;
+  password?: string; // Mock password storage
   isLoggedIn: boolean;
 }
 
@@ -16,7 +17,8 @@ export interface KarmaRecord {
 }
 
 const STORAGE_KEY_KARMA = 'karma_app_records';
-const STORAGE_KEY_USER = 'karma_app_user';
+const STORAGE_KEY_CURRENT_USER = 'karma_app_current_user';
+const STORAGE_KEY_USERS_DB = 'karma_app_users_db'; // Store all users here
 
 export function useKarma() {
   const [records, setRecords] = useState<KarmaRecord[]>([]);
@@ -93,24 +95,57 @@ export function useAuth() {
   const [user, setUser] = useState<User | null>(null);
 
   useEffect(() => {
-    const saved = localStorage.getItem(STORAGE_KEY_USER);
+    const saved = localStorage.getItem(STORAGE_KEY_CURRENT_USER);
     if (saved) {
-      setUser(JSON.parse(saved));
+      try {
+        setUser(JSON.parse(saved));
+      } catch (e) {
+        console.error("Failed to parse current user", e);
+      }
     }
   }, []);
 
-  const login = (username: string) => {
+  const register = (username: string, password: string): boolean => {
+    const usersDbStr = localStorage.getItem(STORAGE_KEY_USERS_DB);
+    const usersDb: Record<string, string> = usersDbStr ? JSON.parse(usersDbStr) : {};
+
+    if (usersDb[username]) {
+      toast.error("Username already taken");
+      return false;
+    }
+
+    usersDb[username] = password;
+    localStorage.setItem(STORAGE_KEY_USERS_DB, JSON.stringify(usersDb));
+    
+    // Auto login after register
     const newUser = { username, isLoggedIn: true };
     setUser(newUser);
-    localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(newUser));
+    localStorage.setItem(STORAGE_KEY_CURRENT_USER, JSON.stringify(newUser));
+    toast.success(`Welcome, ${username}`);
+    return true;
+  };
+
+  const login = (username: string, password: string): boolean => {
+    const usersDbStr = localStorage.getItem(STORAGE_KEY_USERS_DB);
+    const usersDb: Record<string, string> = usersDbStr ? JSON.parse(usersDbStr) : {};
+
+    if (!usersDb[username] || usersDb[username] !== password) {
+      toast.error("Invalid username or password");
+      return false;
+    }
+
+    const newUser = { username, isLoggedIn: true };
+    setUser(newUser);
+    localStorage.setItem(STORAGE_KEY_CURRENT_USER, JSON.stringify(newUser));
     toast.success(`Welcome back, ${username}`);
+    return true;
   };
 
   const logout = () => {
     setUser(null);
-    localStorage.removeItem(STORAGE_KEY_USER);
+    localStorage.removeItem(STORAGE_KEY_CURRENT_USER);
     toast.success("Logged out successfully");
   };
 
-  return { user, login, logout };
+  return { user, login, register, logout };
 }

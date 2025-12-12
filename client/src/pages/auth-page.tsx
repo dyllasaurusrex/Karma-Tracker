@@ -6,27 +6,39 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
-import { Loader2, Sparkles } from 'lucide-react';
+import { Loader2, Sparkles, Eye, EyeOff } from 'lucide-react';
 import bgImage from '@assets/generated_images/ethereal_abstract_background_with_soft_cream_and_gold_gradients.png';
 
 export default function AuthPage() {
   const [isLogin, setIsLogin] = useState(true);
   const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const { login } = useAuth();
+  const { login, register } = useAuth();
   const [, setLocation] = useLocation();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!username) return;
+    if (!username || !password) return;
 
     setIsLoading(true);
+    
     // Simulate API delay for effect
     setTimeout(() => {
-      login(username);
+      let success = false;
+      if (isLogin) {
+        success = login(username, password);
+      } else {
+        success = register(username, password);
+      }
+
       setIsLoading(false);
-      setLocation('/');
-    }, 1000);
+      
+      if (success) {
+        setLocation('/');
+      }
+    }, 800);
   };
 
   return (
@@ -75,9 +87,36 @@ export default function AuthPage() {
                   required
                 />
               </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="password">Password</Label>
+                <div className="relative">
+                  <Input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    placeholder="Enter your password..."
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="bg-white/50 border-white/40 focus:bg-white/80 transition-all h-12 text-lg pr-10"
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-5 w-5" />
+                    ) : (
+                      <Eye className="h-5 w-5" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
               <Button 
                 type="submit" 
-                className="w-full h-12 text-lg font-medium shadow-lg hover:shadow-xl transition-all duration-300"
+                className="w-full h-12 text-lg font-medium shadow-lg hover:shadow-xl transition-all duration-300 mt-2"
                 disabled={isLoading}
               >
                 {isLoading ? (
@@ -91,7 +130,11 @@ export default function AuthPage() {
             <div className="text-center">
               <button
                 type="button"
-                onClick={() => setIsLogin(!isLogin)}
+                onClick={() => {
+                  setIsLogin(!isLogin);
+                  setUsername('');
+                  setPassword('');
+                }}
                 className="text-sm text-muted-foreground hover:text-primary transition-colors underline-offset-4 hover:underline"
               >
                 {isLogin ? "Don't have an account? Join us." : "Already have an account? Sign in."}
