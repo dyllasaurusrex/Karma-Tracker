@@ -77,7 +77,7 @@ export default function HomePage() {
         </div>
 
         <div className="flex items-center gap-4">
-            <span className="hidden md:inline-block font-script text-3xl text-primary/90 pr-2">
+            <span className="hidden md:inline-block font-serif text-3xl text-primary font-medium pr-2 tracking-wide">
                 Hello, {user.username}
             </span>
             <DropdownMenu>
@@ -122,7 +122,7 @@ export default function HomePage() {
             transition={{ delay: 0.2 }}
             className="mb-8 text-center max-w-lg mx-auto"
         >
-            <p className="text-lg md:text-xl font-serif italic text-white/80 leading-relaxed drop-shadow-md">
+            <p className="text-lg md:text-xl font-serif italic text-white leading-relaxed drop-shadow-md">
                 "{affirmation}"
             </p>
         </motion.div>
@@ -133,30 +133,30 @@ export default function HomePage() {
           animate={{ opacity: 1, y: 0 }}
           className="mb-10 text-center"
         >
-          <span className="text-base uppercase tracking-[0.2em] text-white/50 font-medium flex items-center justify-center gap-2">
+          <span className="text-base uppercase tracking-[0.2em] text-white/90 font-medium flex items-center justify-center gap-2 drop-shadow-sm">
             <Award className="w-4 h-4" /> Lifetime Karma
           </span>
-          <div className="text-5xl font-serif mt-2 text-white/90 drop-shadow-lg">{totalCount > 0 ? '+' : ''}{totalCount}</div>
+          <div className="text-5xl font-serif mt-2 text-white drop-shadow-lg font-medium">{totalCount > 0 ? '+' : ''}{totalCount}</div>
         </motion.div>
 
         {/* Daily Counter (Big) */}
-        <div className="relative mb-16">
-          <div className="absolute inset-0 bg-primary/10 blur-[100px] rounded-full transform scale-150" />
+        <div className="relative mb-16 flex flex-col items-center justify-center w-full">
+          <div className="absolute inset-0 bg-primary/20 blur-[80px] rounded-full transform scale-110 pointer-events-none" />
           <motion.div
             key={todayCount}
             initial={{ scale: 0.8, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ type: "spring", stiffness: 200, damping: 15 }}
-            className="relative"
+            className="relative flex items-center justify-center"
           >
-            <h1 className={`text-[12rem] md:text-[14rem] leading-none font-serif font-light tabular-nums tracking-tighter
-              ${todayCount > 0 ? 'text-primary drop-shadow-[0_0_30px_rgba(234,179,8,0.3)]' : todayCount < 0 ? 'text-white/40' : 'text-white'}
+            <h1 className={`text-[12rem] md:text-[14rem] leading-none font-serif font-light tabular-nums tracking-tighter text-center
+              ${todayCount > 0 ? 'text-primary drop-shadow-[0_0_30px_rgba(234,179,8,0.5)]' : todayCount < 0 ? 'text-white/80' : 'text-white'}
               transition-colors duration-500
             `}>
               {todayCount > 0 ? '+' : ''}{todayCount}
             </h1>
           </motion.div>
-          <p className="text-center text-white/50 mt-2 font-medium uppercase tracking-[0.25em] text-lg relative z-10">
+          <p className="text-center text-white/90 mt-4 font-medium uppercase tracking-[0.25em] text-lg relative z-10 drop-shadow-sm">
             Today's Balance
           </p>
         </div>
