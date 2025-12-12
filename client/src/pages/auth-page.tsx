@@ -24,21 +24,15 @@ export default function AuthPage() {
 
     setIsLoading(true);
     
-    // Simulate API delay for effect
+    // Small delay for visual effect
     setTimeout(() => {
-      let success = false;
       if (isLogin) {
-        success = login(username, password);
+        login(username, password);
       } else {
-        success = register(username, password);
+        register(username, password);
       }
-
       setIsLoading(false);
-      
-      if (success) {
-        setLocation('/');
-      }
-    }, 800);
+    }, 500);
   };
 
   return (

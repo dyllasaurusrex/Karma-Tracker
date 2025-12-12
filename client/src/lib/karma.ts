@@ -1,188 +1,243 @@
 import { useState, useEffect } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
-// Simple mock user type with password
 export interface User {
-  username: string;
-  password?: string; // Mock password storage
-  avatarUrl?: string;
-  isLoggedIn: boolean;
-}
-
-// Simple karma record
-export interface KarmaRecord {
   id: string;
-  timestamp: number;
-  value: number; // +1 or -1
-  note?: string;
+  username: string;
+  avatarUrl?: string;
 }
 
-const STORAGE_KEY_KARMA = 'karma_app_records';
-const STORAGE_KEY_CURRENT_USER = 'karma_app_current_user';
-const STORAGE_KEY_USERS_DB = 'karma_app_users_db'; // Store all users here
+export interface KarmaRecord {
+  id: number;
+  userId: string;
+  timestamp: Date;
+  value: number;
+}
+
+// API calls
+async function fetchCurrentUser(): Promise<User | null> {
+  const response = await fetch('/api/auth/me');
+  if (response.status === 401) {
+    return null;
+  }
+  if (!response.ok) {
+    throw new Error('Failed to fetch user');
+  }
+  return response.json();
+}
+
+async function registerUser(username: string, password: string): Promise<User> {
+  const response = await fetch('/api/auth/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password }),
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.error || 'Registration failed');
+  }
+  return data;
+}
+
+async function loginUser(username: string, password: string): Promise<User> {
+  const response = await fetch('/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password }),
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.error || 'Login failed');
+  }
+  return data;
+}
+
+async function logoutUser(): Promise<void> {
+  const response = await fetch('/api/auth/logout', {
+    method: 'POST',
+  });
+  if (!response.ok) {
+    throw new Error('Logout failed');
+  }
+}
+
+async function updateUserAvatar(avatarUrl: string): Promise<void> {
+  const response = await fetch('/api/user/avatar', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ avatarUrl }),
+  });
+  if (!response.ok) {
+    throw new Error('Failed to update avatar');
+  }
+}
+
+async function fetchKarmaRecords(): Promise<KarmaRecord[]> {
+  const response = await fetch('/api/karma/records');
+  if (!response.ok) {
+    throw new Error('Failed to fetch karma records');
+  }
+  return response.json();
+}
+
+async function fetchTodayKarma(): Promise<number> {
+  const response = await fetch('/api/karma/today');
+  if (!response.ok) {
+    throw new Error('Failed to fetch today karma');
+  }
+  const data = await response.json();
+  return data.count;
+}
+
+async function fetchTotalKarma(): Promise<number> {
+  const response = await fetch('/api/karma/total');
+  if (!response.ok) {
+    throw new Error('Failed to fetch total karma');
+  }
+  const data = await response.json();
+  return data.count;
+}
+
+async function addKarmaRecord(value: number): Promise<KarmaRecord> {
+  const response = await fetch('/api/karma', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ value, timestamp: new Date() }),
+  });
+  if (!response.ok) {
+    throw new Error('Failed to add karma');
+  }
+  return response.json();
+}
+
+export function useAuth() {
+  const queryClient = useQueryClient();
+  
+  const { data: user, isLoading } = useQuery({
+    queryKey: ['currentUser'],
+    queryFn: fetchCurrentUser,
+    retry: false,
+  });
+
+  const registerMutation = useMutation({
+    mutationFn: ({ username, password }: { username: string; password: string }) =>
+      registerUser(username, password),
+    onSuccess: (data) => {
+      queryClient.setQueryData(['currentUser'], data);
+      toast.success(`Welcome, ${data.username}`);
+      window.location.href = '/';
+    },
+    onError: (error: Error) => {
+      toast.error(error.message);
+    },
+  });
+
+  const loginMutation = useMutation({
+    mutationFn: ({ username, password }: { username: string; password: string }) =>
+      loginUser(username, password),
+    onSuccess: (data) => {
+      queryClient.setQueryData(['currentUser'], data);
+      toast.success(`Welcome back, ${data.username}`);
+      window.location.href = '/';
+    },
+    onError: (error: Error) => {
+      toast.error(error.message);
+    },
+  });
+
+  const logoutMutation = useMutation({
+    mutationFn: logoutUser,
+    onSuccess: () => {
+      queryClient.setQueryData(['currentUser'], null);
+      queryClient.clear();
+      toast.success('Logged out successfully');
+      window.location.href = '/auth';
+    },
+  });
+
+  const updateAvatarMutation = useMutation({
+    mutationFn: updateUserAvatar,
+    onSuccess: (_, avatarUrl) => {
+      queryClient.setQueryData(['currentUser'], (old: User | null) => 
+        old ? { ...old, avatarUrl } : null
+      );
+      toast.success('Profile photo updated');
+    },
+    onError: (error: Error) => {
+      toast.error(error.message);
+    },
+  });
+
+  return {
+    user: user || null,
+    isLoading,
+    register: (username: string, password: string) => {
+      registerMutation.mutate({ username, password });
+    },
+    login: (username: string, password: string) => {
+      loginMutation.mutate({ username, password });
+    },
+    logout: () => {
+      logoutMutation.mutate();
+    },
+    updateAvatar: (url: string) => {
+      updateAvatarMutation.mutate(url);
+    },
+  };
+}
 
 export function useKarma() {
-  const [records, setRecords] = useState<KarmaRecord[]>([]);
-  const [todayCount, setTodayCount] = useState(0);
-  const [totalCount, setTotalCount] = useState(0);
+  const queryClient = useQueryClient();
+  const [prevTodayCount, setPrevTodayCount] = useState(0);
 
-  // Load initial data
-  useEffect(() => {
-    const saved = localStorage.getItem(STORAGE_KEY_KARMA);
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        setRecords(parsed);
-      } catch (e) {
-        console.error("Failed to parse karma records", e);
+  const { data: records = [] } = useQuery({
+    queryKey: ['karmaRecords'],
+    queryFn: fetchKarmaRecords,
+  });
+
+  const { data: todayCount = 0 } = useQuery({
+    queryKey: ['todayKarma'],
+    queryFn: fetchTodayKarma,
+  });
+
+  const { data: totalCount = 0 } = useQuery({
+    queryKey: ['totalKarma'],
+    queryFn: fetchTotalKarma,
+  });
+
+  const addKarmaMutation = useMutation({
+    mutationFn: addKarmaRecord,
+    onSuccess: (_, value) => {
+      queryClient.invalidateQueries({ queryKey: ['karmaRecords'] });
+      queryClient.invalidateQueries({ queryKey: ['todayKarma'] });
+      queryClient.invalidateQueries({ queryKey: ['totalKarma'] });
+
+      // Show notifications based on today's count
+      const newTodayCount = todayCount + value;
+      if (newTodayCount === 5 && value > 0 && prevTodayCount < 5) {
+        toast.success("Karma Flowing!", {
+          description: "You've done 5 good deeds today. Keep it up!",
+        });
+      } else if (newTodayCount === -5 && value < 0 && prevTodayCount > -5) {
+        toast.info("Rough Day?", {
+          description: "Remember to breathe. Tomorrow is a new start.",
+        });
       }
-    }
-  }, []);
+      setPrevTodayCount(newTodayCount);
+    },
+  });
 
-  // Calculate derived state
   useEffect(() => {
-    const now = new Date();
-    const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-    
-    const today = records.filter(r => r.timestamp >= startOfDay);
-    const total = records.reduce((acc, curr) => acc + curr.value, 0);
-    const todaySum = today.reduce((acc, curr) => acc + curr.value, 0);
-
-    setTodayCount(todaySum);
-    setTotalCount(total);
-  }, [records]);
-
-  const addKarma = (value: number) => {
-    const newRecord: KarmaRecord = {
-      id: Math.random().toString(36).substring(7),
-      timestamp: Date.now(),
-      value
-    };
-
-    const newRecords = [...records, newRecord];
-    setRecords(newRecords);
-    localStorage.setItem(STORAGE_KEY_KARMA, JSON.stringify(newRecords));
-
-    // Daily Notification Logic (Mock)
-    const newTodayCount = todayCount + value;
-    if (newTodayCount === 5 && value > 0) {
-      toast.success("Karma Flowing!", {
-        description: "You've done 5 good deeds today. Keep it up!",
-      });
-    } else if (newTodayCount === -5 && value < 0) {
-      toast.info("Rough Day?", {
-        description: "Remember to breathe. Tomorrow is a new start.",
-      });
-    }
-  };
-
-  const resetData = () => {
-    setRecords([]);
-    localStorage.removeItem(STORAGE_KEY_KARMA);
-  };
+    setPrevTodayCount(todayCount);
+  }, [todayCount]);
 
   return {
     records,
     todayCount,
     totalCount,
-    addKarma,
-    resetData
+    addKarma: (value: number) => {
+      addKarmaMutation.mutate(value);
+    },
   };
-}
-
-export function useAuth() {
-  const [user, setUser] = useState<User | null>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY_CURRENT_USER);
-      return saved ? JSON.parse(saved) : null;
-    } catch (e) {
-      console.error("Failed to parse current user", e);
-      return null;
-    }
-  });
-
-  const saveUser = (updatedUser: User) => {
-    setUser(updatedUser);
-    localStorage.setItem(STORAGE_KEY_CURRENT_USER, JSON.stringify(updatedUser));
-    
-    // Also update in the DB so it persists across sessions if logged out
-    const usersDbStr = localStorage.getItem(STORAGE_KEY_USERS_DB);
-    if (usersDbStr) {
-        const usersDb = JSON.parse(usersDbStr);
-        // We are storing just password in the simple DB structure: { username: password }
-        // To support avatars properly we should have stored full user objects in the DB.
-        // For this mock, I'll hack it: store extra data in a separate key or upgrade the DB structure.
-        // Let's upgrade the DB structure on the fly or just use a separate store for profiles.
-        
-        // Simpler approach for prototype: Store profiles in a separate object
-        const profilesStr = localStorage.getItem('karma_app_user_profiles') || '{}';
-        const profiles = JSON.parse(profilesStr);
-        profiles[updatedUser.username] = updatedUser;
-        localStorage.setItem('karma_app_user_profiles', JSON.stringify(profiles));
-    }
-  };
-  
-  // Helper to load profile
-  const loadProfile = (username: string) => {
-      const profilesStr = localStorage.getItem('karma_app_user_profiles');
-      if (profilesStr) {
-          const profiles = JSON.parse(profilesStr);
-          return profiles[username];
-      }
-      return null;
-  };
-
-  const register = (username: string, password: string): boolean => {
-    const usersDbStr = localStorage.getItem(STORAGE_KEY_USERS_DB);
-    const usersDb: Record<string, string> = usersDbStr ? JSON.parse(usersDbStr) : {};
-
-    if (usersDb[username]) {
-      toast.error("Username already taken");
-      return false;
-    }
-
-    usersDb[username] = password;
-    localStorage.setItem(STORAGE_KEY_USERS_DB, JSON.stringify(usersDb));
-    
-    // Auto login after register
-    const newUser = { username, isLoggedIn: true };
-    saveUser(newUser); // This will save to current user and profiles
-    toast.success(`Welcome, ${username}`);
-    return true;
-  };
-
-  const login = (username: string, password: string): boolean => {
-    const usersDbStr = localStorage.getItem(STORAGE_KEY_USERS_DB);
-    const usersDb: Record<string, string> = usersDbStr ? JSON.parse(usersDbStr) : {};
-
-    if (!usersDb[username] || usersDb[username] !== password) {
-      toast.error("Invalid username or password");
-      return false;
-    }
-
-    // Load full profile if exists, else basic user
-    const profile = loadProfile(username);
-    const newUser = profile ? { ...profile, isLoggedIn: true } : { username, isLoggedIn: true };
-    
-    setUser(newUser);
-    localStorage.setItem(STORAGE_KEY_CURRENT_USER, JSON.stringify(newUser));
-    toast.success(`Welcome back, ${username}`);
-    return true;
-  };
-
-  const logout = () => {
-    setUser(null);
-    localStorage.removeItem(STORAGE_KEY_CURRENT_USER);
-    toast.success("Logged out successfully");
-  };
-
-  const updateAvatar = (url: string) => {
-      if (user) {
-          const updated = { ...user, avatarUrl: url };
-          saveUser(updated);
-          toast.success("Profile photo updated");
-      }
-  };
-
-  return { user, login, register, logout, updateAvatar };
 }
