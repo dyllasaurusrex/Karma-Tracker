@@ -17,7 +17,9 @@ export interface KarmaRecord {
 
 // API calls
 async function fetchCurrentUser(): Promise<User | null> {
-  const response = await fetch('/api/auth/me');
+  const response = await fetch('/api/auth/me', {
+    credentials: 'include',
+  });
   if (response.status === 401) {
     return null;
   }
@@ -32,6 +34,7 @@ async function registerUser(username: string, password: string): Promise<User> {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ username, password }),
+    credentials: 'include',
   });
   const data = await response.json();
   if (!response.ok) {
@@ -45,6 +48,7 @@ async function loginUser(username: string, password: string): Promise<User> {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ username, password }),
+    credentials: 'include',
   });
   const data = await response.json();
   if (!response.ok) {
@@ -56,6 +60,7 @@ async function loginUser(username: string, password: string): Promise<User> {
 async function logoutUser(): Promise<void> {
   const response = await fetch('/api/auth/logout', {
     method: 'POST',
+    credentials: 'include',
   });
   if (!response.ok) {
     throw new Error('Logout failed');
@@ -67,6 +72,7 @@ async function updateUserAvatar(avatarUrl: string): Promise<void> {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ avatarUrl }),
+    credentials: 'include',
   });
   if (!response.ok) {
     throw new Error('Failed to update avatar');
@@ -74,7 +80,9 @@ async function updateUserAvatar(avatarUrl: string): Promise<void> {
 }
 
 async function fetchKarmaRecords(): Promise<KarmaRecord[]> {
-  const response = await fetch('/api/karma/records');
+  const response = await fetch('/api/karma/records', {
+    credentials: 'include',
+  });
   if (!response.ok) {
     throw new Error('Failed to fetch karma records');
   }
@@ -82,7 +90,9 @@ async function fetchKarmaRecords(): Promise<KarmaRecord[]> {
 }
 
 async function fetchTodayKarma(): Promise<number> {
-  const response = await fetch('/api/karma/today');
+  const response = await fetch('/api/karma/today', {
+    credentials: 'include',
+  });
   if (!response.ok) {
     throw new Error('Failed to fetch today karma');
   }
@@ -91,7 +101,9 @@ async function fetchTodayKarma(): Promise<number> {
 }
 
 async function fetchTotalKarma(): Promise<number> {
-  const response = await fetch('/api/karma/total');
+  const response = await fetch('/api/karma/total', {
+    credentials: 'include',
+  });
   if (!response.ok) {
     throw new Error('Failed to fetch total karma');
   }
@@ -104,6 +116,7 @@ async function addKarmaRecord(value: number): Promise<KarmaRecord> {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ value, timestamp: new Date() }),
+    credentials: 'include',
   });
   if (!response.ok) {
     throw new Error('Failed to add karma');
