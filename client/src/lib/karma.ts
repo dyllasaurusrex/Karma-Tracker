@@ -125,8 +125,10 @@ export function useAuth() {
       registerUser(username, password),
     onSuccess: (data) => {
       queryClient.setQueryData(['currentUser'], data);
+      queryClient.invalidateQueries({ queryKey: ['todayKarma'] });
+      queryClient.invalidateQueries({ queryKey: ['totalKarma'] });
+      queryClient.invalidateQueries({ queryKey: ['karmaRecords'] });
       toast.success(`Welcome, ${data.username}`);
-      window.location.href = '/';
     },
     onError: (error: Error) => {
       toast.error(error.message);
@@ -138,8 +140,10 @@ export function useAuth() {
       loginUser(username, password),
     onSuccess: (data) => {
       queryClient.setQueryData(['currentUser'], data);
+      queryClient.invalidateQueries({ queryKey: ['todayKarma'] });
+      queryClient.invalidateQueries({ queryKey: ['totalKarma'] });
+      queryClient.invalidateQueries({ queryKey: ['karmaRecords'] });
       toast.success(`Welcome back, ${data.username}`);
-      window.location.href = '/';
     },
     onError: (error: Error) => {
       toast.error(error.message);
@@ -150,9 +154,10 @@ export function useAuth() {
     mutationFn: logoutUser,
     onSuccess: () => {
       queryClient.setQueryData(['currentUser'], null);
-      queryClient.clear();
+      queryClient.invalidateQueries({ queryKey: ['todayKarma'] });
+      queryClient.invalidateQueries({ queryKey: ['totalKarma'] });
+      queryClient.invalidateQueries({ queryKey: ['karmaRecords'] });
       toast.success('Logged out successfully');
-      window.location.href = '/auth';
     },
   });
 

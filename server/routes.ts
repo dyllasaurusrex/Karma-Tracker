@@ -22,7 +22,10 @@ export async function registerRoutes(
       const user = await storage.createUser(data);
       req.login(user, (err) => {
         if (err) return res.status(500).json({ error: "Login failed" });
-        res.json({ id: user.id, username: user.username, avatarUrl: user.avatarUrl });
+        req.session.save((saveErr) => {
+          if (saveErr) return res.status(500).json({ error: "Session save failed" });
+          res.json({ id: user.id, username: user.username, avatarUrl: user.avatarUrl });
+        });
       });
     } catch (error: any) {
       const validationError = fromError(error);
@@ -41,7 +44,10 @@ export async function registerRoutes(
 
       req.login(user, (err) => {
         if (err) return res.status(500).json({ error: "Login failed" });
-        res.json({ id: user.id, username: user.username, avatarUrl: user.avatarUrl });
+        req.session.save((saveErr) => {
+          if (saveErr) return res.status(500).json({ error: "Session save failed" });
+          res.json({ id: user.id, username: user.username, avatarUrl: user.avatarUrl });
+        });
       });
     } catch (error: any) {
       const validationError = fromError(error);
